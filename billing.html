@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COSY LEARNER — Tax Invoice &amp; Billing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/themes.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/billing.css" />
+  <script src="js/data.js" defer></script>
+  <script src="js/storage.js" defer></script>
+  <script src="js/billing.js" defer></script>
+  <script src="js/theme-manager.js" defer></script>
+</head>
+<body>
+  <header id="cafe-header" class="no-print">
+    <div class="header-inner">
+      <a href="index.html" class="brand-wrap">
+        <span class="brand">COSY LEARNER</span>
+        <span class="brand-sub">Official Café Invoice</span>
+      </a>
+      <div class="header-actions">
+        <select class="select" data-theme-switcher aria-label="Switch theme">
+          <option value="elegant-cream">Elegant Cream</option>
+          <option value="fresh-green">Fresh Green</option>
+          <option value="coffee-brown">Coffee Brown</option>
+          <option value="dark-luxury">Dark Luxury</option>
+          <option value="minimal-white">Minimal White</option>
+          <option value="premium-gold">Premium Gold</option>
+          <option value="pastel-modern">Pastel Modern</option>
+          <option value="midnight-dark">Midnight Dark</option>
+        </select>
+        <a class="btn" href="index.html">← Back to Menu</a>
+        <button id="print-bill-btn" class="btn" type="button">Print Bill</button>
+        <button id="download-invoice-btn" class="btn btn-primary" type="button">Download Invoice</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="billing-wrap">
+    <div class="billing-toolbar no-print">
+      <h1>Billing Summary</h1>
+      <span style="color:var(--muted);font-size:0.88rem;">Synced with localStorage</span>
+    </div>
+
+    <article id="invoice-card" class="anim-fade-up" aria-label="Invoice">
+      <div class="invoice-top">
+        <div>
+          <h2>COSY LEARNER</h2>
+          <p style="color:var(--muted);font-size:0.88rem;">Health Café &amp; Study Lounge • GSTIN: 32AABCC1234F1Z5</p>
+        </div>
+        <div id="invoice-meta"></div>
+      </div>
+
+      <table class="invoice-table" aria-label="Purchased Items">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Unit Price</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody id="invoice-items"></tbody>
+      </table>
+
+      <div class="invoice-totals">
+        <div class="summary-row"><span>Subtotal</span><span id="inv-subtotal">₹0.00</span></div>
+        <div class="summary-row" id="inv-discount-row" style="display:none;color:var(--sage);font-weight:600;">
+          <span>Coupon Discount</span><span id="inv-discount">-₹0.00</span>
+        </div>
+        <div class="summary-row"><span>CGST (2.5%)</span><span id="inv-cgst">₹0.00</span></div>
+        <div class="summary-row"><span>SGST (2.5%)</span><span id="inv-sgst">₹0.00</span></div>
+        <div class="summary-row summary-total"><span>Grand Total</span><span id="inv-total">₹0.00</span></div>
+      </div>
+
+      <div class="invoice-controls no-print">
+        <div class="form-field" style="min-width:200px;">
+          <label for="payment-method">Payment Method</label>
+          <select id="payment-method">
+            <option value="UPI">UPI</option>
+            <option value="Card">Card</option>
+            <option value="Cash">Cash</option>
+            <option value="Wallet">Wallet</option>
+          </select>
+        </div>
+        <div class="form-field" style="min-width:180px;">
+          <label for="payment-status">Payment Status</label>
+          <select id="payment-status">
+            <option value="Paid">Paid</option>
+            <option value="Pending">Pending</option>
+          </select>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const { escapeHtml, getInvoice, saveInvoice } = window.CosyStorage;
+      const { formatINR, calculateTotals, generateInvoiceNumber } = window.CosyBilling;
+
+      const metaEl = document.getElementById("invoice-meta");
+      const itemsEl = document.getElementById("invoice-items");
+      const methodEl = document.getElementById("payment-method");
+      const statusEl = document.getElementById("payment-status");
+      const toastEl = document.getElementById("toast");
+
+      let invoice = getInvoice();
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+
+      function renderInvoice() {
+        if (!invoice || !Array.isArray(invoice.items) || !invoice.items.length) {
+          metaEl.innerHTML = "<div><strong>No active invoice</strong></div>";
+          itemsEl.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);">No order found. <a href="index.html" style="text-decoration:underline;">Return to menu</a> to place an order.</td></tr>`;
+          document.getElementById("inv-subtotal").textContent = formatINR(0);
+          document.getElementById("inv-cgst").textContent = formatINR(0);
+          document.getElementById("inv-sgst").textContent = formatINR(0);
+          document.getElementById("inv-total").textContent = formatINR(0);
+          methodEl.disabled = true;
+          statusEl.disabled = true;
+          return;
+        }
+
+        const totals = calculateTotals(invoice.items, invoice.couponCode || "");
+        const invoiceNumber = invoice.invoiceNumber || invoice.number || generateInvoiceNumber();
+        invoice = { ...invoice, invoiceNumber, ...totals };
+        saveInvoice(invoice);
+
+        const isPaid = invoice.paymentStatus === "Paid";
+        metaEl.innerHTML = `
+          <div><strong>Invoice:</strong> ${escapeHtml(invoiceNumber)}</div>
+          <div><strong>Date &amp; Time:</strong> ${escapeHtml(invoice.createdAt || "")}</div>
+          <div><strong>Method:</strong> ${escapeHtml(invoice.paymentMethod || "UPI")}</div>
+          <span class="status-badge ${isPaid ? "status-paid" : "status-pending"}">${escapeHtml(invoice.paymentStatus || "Pending")}</span>
+        `;
+
+        itemsEl.innerHTML = invoice.items.map((item) => {
+          const qty = Number(item.qty) || 0;
+          const price = Number(item.price) || 0;
+          return `
+            <tr>
+              <td>${escapeHtml(item.name)}</td>
+              <td>${qty}</td>
+              <td>${formatINR(price)}</td>
+              <td>${formatINR(qty * price)}</td>
+            </tr>
+          `;
+        }).join("");
+
+        document.getElementById("inv-subtotal").textContent = formatINR(totals.subtotal);
+        const discRow = document.getElementById("inv-discount-row");
+        if (totals.discount > 0) {
+          discRow.style.display = "flex";
+          document.getElementById("inv-discount").textContent = `-${formatINR(totals.discount)}`;
+        } else {
+          discRow.style.display = "none";
+        }
+        document.getElementById("inv-cgst").textContent = formatINR(totals.cgst);
+        document.getElementById("inv-sgst").textContent = formatINR(totals.sgst);
+        document.getElementById("inv-total").textContent = formatINR(totals.grandTotal);
+
+        methodEl.value = invoice.paymentMethod || "UPI";
+        statusEl.value = invoice.paymentStatus || "Pending";
+      }
+
+      function persistPaymentChanges() {
+        if (!invoice) return;
+        invoice.paymentMethod = methodEl.value;
+        invoice.paymentStatus = statusEl.value;
+        saveInvoice(invoice);
+        renderInvoice();
+        showToast("Invoice payment details updated");
+      }
+
+      methodEl.addEventListener("change", persistPaymentChanges);
+      statusEl.addEventListener("change", persistPaymentChanges);
+      document.getElementById("print-bill-btn").addEventListener("click", () => window.print());
+
+      document.getElementById("download-invoice-btn").addEventListener("click", () => {
+        if (!invoice || !invoice.items?.length) {
+          showToast("No invoice available to download.");
+          return;
+        }
+        const invoiceNumber = invoice.invoiceNumber || invoice.number || generateInvoiceNumber();
+        const rows = invoice.items.map((i) => {
+          const qty = Number(i.qty) || 0;
+          const price = Number(i.price) || 0;
+          return `<tr><td>${escapeHtml(i.name)}</td><td style="text-align:right">${qty}</td><td style="text-align:right">${formatINR(price)}</td><td style="text-align:right">${formatINR(qty * price)}</td></tr>`;
+        }).join("");
+
+        const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Invoice ${escapeHtml(invoiceNumber)} — COSY LEARNER</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 720px; margin: 2rem auto; color: #2c1a0e; }
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; }
+  th, td { border-bottom: 1px solid #ddd; padding: 0.6rem; text-align: left; }
+  th:nth-child(n+2), td:nth-child(n+2) { text-align: right; }
+  .totals { max-width: 300px; margin-left: auto; }
+  .totals p { display: flex; justify-content: space-between; margin: 0.35rem 0; }
+</style>
+</head>
+<body>
+  <h1>COSY LEARNER</h1>
+  <p>Invoice: <strong>${escapeHtml(invoiceNumber)}</strong> | Date: ${escapeHtml(invoice.createdAt || "")}</p>
+  <p>Payment: ${escapeHtml(invoice.paymentMethod || "UPI")} (${escapeHtml(invoice.paymentStatus || "Pending")})</p>
+  <table>
+    <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <div class="totals">
+    <p><span>Subtotal</span><span>${formatINR(invoice.subtotal)}</span></p>
+    ${invoice.discount > 0 ? `<p><span>Discount (${escapeHtml(invoice.couponCode)})</span><span>-${formatINR(invoice.discount)}</span></p>` : ""}
+    <p><span>CGST (2.5%)</span><span>${formatINR(invoice.cgst)}</span></p>
+    <p><span>SGST (2.5%)</span><span>${formatINR(invoice.sgst)}</span></p>
+    <p><strong><span>Grand Total</span><span>${formatINR(invoice.grandTotal)}</span></strong></p>
+  </div>
+</body>
+</html>`;
+
+        const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${invoiceNumber}.html`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ${invoiceNumber}.html`);
+      });
+
+      renderInvoice();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COSY LEARNER — Premium Health Café</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/themes.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <script src="js/data.js" defer></script>
+  <script src="js/storage.js" defer></script>
+  <script src="js/billing.js" defer></script>
+  <script src="js/theme-manager.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <header id="cafe-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand-wrap">
+        <span class="brand">COSY LEARNER</span>
+        <span class="brand-sub">Health Café &amp; Delivery</span>
+      </a>
+      <div class="controls">
+        <input id="search-input" class="input" type="search" placeholder="Search chai, dosa, bowls, brownie..." aria-label="Search menu" />
+        <select id="sort-select" class="select" aria-label="Sort menu">
+          <option value="default">Sort: Featured</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="name-asc">Name: A to Z</option>
+        </select>
+      </div>
+      <div class="header-actions">
+        <select class="select" data-theme-switcher aria-label="Switch theme">
+          <option value="elegant-cream">Elegant Cream</option>
+          <option value="fresh-green">Fresh Green</option>
+          <option value="coffee-brown">Coffee Brown</option>
+          <option value="dark-luxury">Dark Luxury</option>
+          <option value="minimal-white">Minimal White</option>
+          <option value="premium-gold">Premium Gold</option>
+          <option value="pastel-modern">Pastel Modern</option>
+          <option value="midnight-dark">Midnight Dark</option>
+        </select>
+        <button id="open-add-btn" class="btn" type="button">+ Add Item</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero anim-fade-up">
+    <div class="hero-card">
+      <div>
+        <h1>Wholesome Café Craft, Modularly Built.</h1>
+        <p>Every theme, card style, animation, menu item, and GST rule lives in its own file so you can customize fast without breaking a single page ID. Try coupons <strong>COSY10</strong> or <strong>FRESH50</strong> in your cart.</p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-chip"><strong>8 Themes</strong><span>Live Switching</span></div>
+        <div class="stat-chip"><strong>5% GST</strong><span>Auto Billing</span></div>
+        <div class="stat-chip"><strong>14 Files</strong><span>Modular Setup</span></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="layout">
+    <section>
+      <div class="toolbar">
+        <div id="category-filters" role="tablist" aria-label="Categories"></div>
+        <a class="btn btn-sm" href="billing.html">View Last Invoice</a>
+      </div>
+      <div id="menu-grid" aria-live="polite"></div>
+    </section>
+
+    <aside id="cart-sidebar" aria-label="Shopping cart">
+      <h2>Your Order</h2>
+      <div id="cart-items"></div>
+      <div class="coupon-row">
+        <input id="coupon-input" type="text" placeholder="Coupon (COSY10 / FRESH50)" aria-label="Coupon code" />
+        <button id="apply-coupon-btn" class="btn btn-sm" type="button">Apply</button>
+      </div>
+      <div class="totals" id="cart-totals"></div>
+      <button id="pay-now-btn" class="btn btn-primary" type="button">PAY NOW</button>
+    </aside>
+  </main>
+
+  <div id="item-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <form class="modal-box anim-pop" id="item-form">
+      <h3 id="modal-title">Add Menu Item</h3>
+      <input type="hidden" id="edit-id" />
+      <label>Name <input id="item-name" required /></label>
+      <label>Price (₹) <input id="item-price" type="number" min="1" step="1" required /></label>
+      <label>Category
+        <select id="item-category">
+          <option value="Beverages">Beverages</option>
+          <option value="Breakfast">Breakfast</option>
+          <option value="Healthy Bowls">Healthy Bowls</option>
+          <option value="Snacks">Snacks</option>
+          <option value="Desserts">Desserts</option>
+        </select>
+      </label>
+      <label>Description <textarea id="item-desc" rows="2"></textarea></label>
+      <label>Badge Tag <input id="item-tag" placeholder="e.g. Bestseller, Vegan" /></label>
+      <label>Prep Time <input id="item-prep" placeholder="e.g. 10 min" /></label>
+      <label>Calories (optional) <input id="item-kcal" placeholder="e.g. Est. 220 kcal" /></label>
+      <label>Image URL <input id="item-image" type="url" placeholder="https://..." /></label>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+        <button type="button" class="btn" id="cancel-modal-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
